@@ -1,0 +1,29 @@
+// Grafo de fluxo de controle - AutenticacaoLegada.autenticar(usuario, senha) (código ORIGINAL)
+// N = 8, E = 10, P = 1  ->  V(G) = 10 - 8 + 2 = 4
+digraph autenticar {
+  graph [label="autenticar(usuario, senha)  —  N=8  E=10  P=1  V(G)=E−N+2P=4", labelloc=t, fontsize=16, fontname="Helvetica", rankdir=TB, nodesep=0.7, ranksep=0.55];
+  node  [shape=box, style="rounded,filled", fillcolor="#EEF3FB", fontname="Helvetica", fontsize=11];
+  edge  [fontname="Helvetica", fontsize=10];
+
+  n1 [label="1  (entrada)\nL23: conexao = abrirConexao();   ← interação (pode ser null)\nL24-L25: sql = \"SELECT ... '\" + usuario + \"' ... '\" + senha + \"'\";", fillcolor="#DDEBD9"];
+  n2 [label="2  try\nL27: comando = conexao.createStatement();", fillcolor="#FFF4D6"];
+  n3 [label="3\nL28: resultado = comando.executeQuery(sql);", fillcolor="#FFF4D6"];
+  n4 [label="4  decisão\nL29: if (resultado.next())", shape=diamond, fillcolor="#E8E1F5"];
+  n5 [label="5\nL30: ultimoUsuario = resultado.getString(\"nome\");\nL31: autenticado = true;"];
+  n6 [label="6  catch (Exception e)\nL33-L35: // Erro ignorado.", fillcolor="#FBE3E3"];
+  n7 [label="7\nL36: return autenticado;   (atributo — pode ser residual)"];
+  n8 [label="8  (saída)", shape=oval, fillcolor="#DDEBD9"];
+
+  n1 -> n2 [label=" e1"];
+  n2 -> n3 [label=" e2  sem exceção"];
+  n2 -> n6 [label=" e3  NullPointerException\n (conexao == null)\n ou SQLException", style=dashed, color="#C0392B", fontcolor="#C0392B"];
+  n3 -> n4 [label=" e4  sem exceção"];
+  n3 -> n6 [label=" e5  SQLException\n (sintaxe 42000, tabela 42S02...)", style=dashed, color="#C0392B", fontcolor="#C0392B"];
+  n4 -> n5 [label=" e6  V (há linha)"];
+  n4 -> n7 [label=" e7  F (nenhuma linha)"];
+  n5 -> n7 [label=" e8  fim do try"];
+  n6 -> n7 [label=" e9"];
+  n7 -> n8 [label=" e10"];
+
+  { rank=same; n5; n6; }
+}

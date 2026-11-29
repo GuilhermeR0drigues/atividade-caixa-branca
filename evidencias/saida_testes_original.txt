@@ -1,0 +1,111 @@
+
+>> CT-O01  abrirConexao | caminho: A1
+   entrada: - | pré-condição: banco disponível
+   esperado : conexão não nula
+   observado: conexão não nula
+   [PASSOU]
+
+>> CT-O02  abrirConexao | caminho: A2
+   entrada: - | pré-condição: banco indisponível (SQLException 08S01)
+   esperado : falha sinalizada por exceção
+   observado: retornou null sem sinalizar erro
+   [FALHOU]
+
+>> CT-O03  autenticar | caminho: A1 + C2
+   entrada: ana / Segredo@2026 | pré-condição: usuário ana cadastrado
+   esperado : true | 'Ana Souza'
+   observado: true | 'Ana Souza'
+   [PASSOU]
+
+>> CT-O04  autenticar | caminho: A1 + C1
+   entrada: ana / senhaErrada | pré-condição: instância nova
+   esperado : false | ''
+   observado: false | ''
+   [PASSOU]
+
+>> CT-O05  autenticar | caminho: A1 + C1
+   entrada: fantasma / qualquer | pré-condição: usuário inexistente
+   esperado : false | ''
+   observado: false | ''
+   [PASSOU]
+
+>> CT-O06  autenticar | caminho: A2 + C3
+   entrada: ana / Segredo@2026 | pré-condição: banco indisponível
+   erro do banco (engolido): 08S01 Communications link failure (banco indisponível) | consultas executadas: 0 (conexão null -> NPE em createStatement, capturada)
+   esperado : falha sinalizada por exceção
+   observado: false | ''
+   [FALHOU]
+
+>> CT-O07  autenticar | caminho: A1 + C4
+   entrada: o'brien / Trevo#7 | pré-condição: usuário legítimo com apóstrofo
+   SQL gerada: SELECT nome FROM usuarios WHERE usuario = 'o'brien' AND senha = 'Trevo#7'
+   erro do banco (engolido no catch): 42000 You have an error in your SQL syntax: trecho inesperado próximo de 'brien'
+   esperado : true | 'Patrick O'Brien'
+   observado: false | ''
+   [FALHOU]
+
+>> CT-O08  autenticar | caminho: A1 + C2 (injeção)
+   entrada: ' OR '1'='1 / ' OR '1'='1 | pré-condição: sem credenciais válidas
+   SQL gerada: SELECT nome FROM usuarios WHERE usuario = '' OR '1'='1' AND senha = '' OR '1'='1'
+   esperado : false | ''
+   observado: true | 'Ana Souza'
+   [FALHOU]
+
+>> CT-O09  autenticar | caminho: A1 + C2 (injeção)
+   entrada: admin' -- / qualquer | pré-condição: sem conhecer a senha do admin
+   SQL gerada: SELECT nome FROM usuarios WHERE usuario = 'admin' -- ' AND senha = 'qualquer'
+   esperado : false | ''
+   observado: true | 'Administrador'
+   [FALHOU]
+
+>> CT-O10  autenticar | caminho: C2 depois C1 (mesma instância)
+   entrada: 1) ana / Segredo@2026  2) ana / senhaErrada | pré-condição: mesma instância reutilizada
+   esperado : 2ª chamada: false
+   observado: 2ª chamada: true
+   [FALHOU]
+
+>> CT-O11  autenticar | caminho: C2 depois A2 + C3 (mesma instância)
+   entrada: 1) ana / Segredo@2026  2) ana / Segredo@2026 | pré-condição: banco cai entre as chamadas
+   esperado : 2ª chamada: falha sinalizada por exceção
+   observado: 2ª chamada: true
+   [FALHOU]
+
+>> CT-O12  autenticar + getUltimoUsuario | caminho: C2 depois C1 (mesma instância)
+   entrada: 1) ana / Segredo@2026  2) fantasma / x | pré-condição: mesma instância reutilizada
+   esperado : getUltimoUsuario = ''
+   observado: getUltimoUsuario = 'Ana Souza'
+   [FALHOU]
+
+>> CT-O13  autenticar | caminho: C2, C1, C1
+   entrada: 3 chamadas (válida, senha errada, inexistente) | pré-condição: contadores do banco falso zerados
+   esperado : abertos: conexões=0 comandos=0 resultados=0
+   observado: abertos: conexões=3 comandos=3 resultados=3
+   [FALHOU]
+
+>> CT-O14  autenticar | caminho: A1 + C1
+   entrada: null / null | pré-condição: entrada inválida
+   SQL gerada: SELECT nome FROM usuarios WHERE usuario = 'null' AND senha = 'null'
+   esperado : entrada rejeitada (IllegalArgumentException)
+   observado: sem exceção, retornou false
+   [FALHOU]
+
+>> CT-O15  autenticar | caminho: A1 + C1
+   entrada: "" / "" (vazios) | pré-condição: limite: strings vazias
+   esperado : false | ''
+   observado: false | ''
+   [PASSOU]
+
+>> CT-O16  autenticar | caminho: A1 + C4
+   entrada: ana / Segredo@2026 | pré-condição: tabela usuarios inexistente (42S02)
+   erro do banco (engolido no catch): 42S02 Table 'loja.usuarios' doesn't exist
+   esperado : falha sinalizada por exceção
+   observado: false | ''
+   [FALHOU]
+
+>> CT-O17  abrirConexao | caminho: A1
+   entrada: - | pré-condição: inspeção da URL recebida pelo driver
+   esperado : URL sem credenciais fixas
+   observado: URL com credenciais fixas: jdbc:mysql://localhost:3306/loja?user=root&password=123
+   [FALHOU]
+
+Testes do código ORIGINAL (AutenticacaoLegada): 17 casos, 5 passaram, 12 falharam

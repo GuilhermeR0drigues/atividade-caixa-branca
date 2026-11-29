@@ -1,0 +1,266 @@
+# Execução registrada em 2026-11-29 03:13 -03
+$ java -version
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-24.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)
+$ bash testes/executar_testes.sh
+== Compilando código ORIGINAL (sem alterações) + driver falso + testes ==
+== Compilando versão REVISADA + driver falso + testes ==
+
+== Executando testes do ORIGINAL ==
+
+>> CT-O01  abrirConexao | caminho: A1
+   entrada: - | pré-condição: banco disponível
+   esperado : conexão não nula
+   observado: conexão não nula
+   [PASSOU]
+
+>> CT-O02  abrirConexao | caminho: A2
+   entrada: - | pré-condição: banco indisponível (SQLException 08S01)
+   esperado : falha sinalizada por exceção
+   observado: retornou null sem sinalizar erro
+   [FALHOU]
+
+>> CT-O03  autenticar | caminho: A1 + C2
+   entrada: ana / Segredo@2026 | pré-condição: usuário ana cadastrado
+   esperado : true | 'Ana Souza'
+   observado: true | 'Ana Souza'
+   [PASSOU]
+
+>> CT-O04  autenticar | caminho: A1 + C1
+   entrada: ana / senhaErrada | pré-condição: instância nova
+   esperado : false | ''
+   observado: false | ''
+   [PASSOU]
+
+>> CT-O05  autenticar | caminho: A1 + C1
+   entrada: fantasma / qualquer | pré-condição: usuário inexistente
+   esperado : false | ''
+   observado: false | ''
+   [PASSOU]
+
+>> CT-O06  autenticar | caminho: A2 + C3
+   entrada: ana / Segredo@2026 | pré-condição: banco indisponível
+   erro do banco (engolido): 08S01 Communications link failure (banco indisponível) | consultas executadas: 0 (conexão null -> NPE em createStatement, capturada)
+   esperado : falha sinalizada por exceção
+   observado: false | ''
+   [FALHOU]
+
+>> CT-O07  autenticar | caminho: A1 + C4
+   entrada: o'brien / Trevo#7 | pré-condição: usuário legítimo com apóstrofo
+   SQL gerada: SELECT nome FROM usuarios WHERE usuario = 'o'brien' AND senha = 'Trevo#7'
+   erro do banco (engolido no catch): 42000 You have an error in your SQL syntax: trecho inesperado próximo de 'brien'
+   esperado : true | 'Patrick O'Brien'
+   observado: false | ''
+   [FALHOU]
+
+>> CT-O08  autenticar | caminho: A1 + C2 (injeção)
+   entrada: ' OR '1'='1 / ' OR '1'='1 | pré-condição: sem credenciais válidas
+   SQL gerada: SELECT nome FROM usuarios WHERE usuario = '' OR '1'='1' AND senha = '' OR '1'='1'
+   esperado : false | ''
+   observado: true | 'Ana Souza'
+   [FALHOU]
+
+>> CT-O09  autenticar | caminho: A1 + C2 (injeção)
+   entrada: admin' -- / qualquer | pré-condição: sem conhecer a senha do admin
+   SQL gerada: SELECT nome FROM usuarios WHERE usuario = 'admin' -- ' AND senha = 'qualquer'
+   esperado : false | ''
+   observado: true | 'Administrador'
+   [FALHOU]
+
+>> CT-O10  autenticar | caminho: C2 depois C1 (mesma instância)
+   entrada: 1) ana / Segredo@2026  2) ana / senhaErrada | pré-condição: mesma instância reutilizada
+   esperado : 2ª chamada: false
+   observado: 2ª chamada: true
+   [FALHOU]
+
+>> CT-O11  autenticar | caminho: C2 depois A2 + C3 (mesma instância)
+   entrada: 1) ana / Segredo@2026  2) ana / Segredo@2026 | pré-condição: banco cai entre as chamadas
+   esperado : 2ª chamada: falha sinalizada por exceção
+   observado: 2ª chamada: true
+   [FALHOU]
+
+>> CT-O12  autenticar + getUltimoUsuario | caminho: C2 depois C1 (mesma instância)
+   entrada: 1) ana / Segredo@2026  2) fantasma / x | pré-condição: mesma instância reutilizada
+   esperado : getUltimoUsuario = ''
+   observado: getUltimoUsuario = 'Ana Souza'
+   [FALHOU]
+
+>> CT-O13  autenticar | caminho: C2, C1, C1
+   entrada: 3 chamadas (válida, senha errada, inexistente) | pré-condição: contadores do banco falso zerados
+   esperado : abertos: conexões=0 comandos=0 resultados=0
+   observado: abertos: conexões=3 comandos=3 resultados=3
+   [FALHOU]
+
+>> CT-O14  autenticar | caminho: A1 + C1
+   entrada: null / null | pré-condição: entrada inválida
+   SQL gerada: SELECT nome FROM usuarios WHERE usuario = 'null' AND senha = 'null'
+   esperado : entrada rejeitada (IllegalArgumentException)
+   observado: sem exceção, retornou false
+   [FALHOU]
+
+>> CT-O15  autenticar | caminho: A1 + C1
+   entrada: "" / "" (vazios) | pré-condição: limite: strings vazias
+   esperado : false | ''
+   observado: false | ''
+   [PASSOU]
+
+>> CT-O16  autenticar | caminho: A1 + C4
+   entrada: ana / Segredo@2026 | pré-condição: tabela usuarios inexistente (42S02)
+   erro do banco (engolido no catch): 42S02 Table 'loja.usuarios' doesn't exist
+   esperado : falha sinalizada por exceção
+   observado: false | ''
+   [FALHOU]
+
+>> CT-O17  abrirConexao | caminho: A1
+   entrada: - | pré-condição: inspeção da URL recebida pelo driver
+   esperado : URL sem credenciais fixas
+   observado: URL com credenciais fixas: jdbc:mysql://localhost:3306/loja?user=root&password=123
+   [FALHOU]
+
+Testes do código ORIGINAL (AutenticacaoLegada): 17 casos, 5 passaram, 12 falharam
+
+== Executando testes do REVISADO ==
+
+>> CT-R01  abrirConexao | caminho: conexão ok
+   entrada: - | pré-condição: banco disponível
+   esperado : conexão não nula
+   observado: conexão não nula
+   [PASSOU]
+
+>> CT-R02  abrirConexao | caminho: falha de conexão
+   entrada: - | pré-condição: banco indisponível
+   esperado : EXCECAO: FalhaAcessoDadosException (causa SQLException 08S01)
+   observado: EXCECAO: FalhaAcessoDadosException (causa SQLException 08S01)
+   [PASSOU]
+
+>> CT-R03  autenticar | caminho: válido
+   entrada: ana / Segredo@2026 | pré-condição: usuário ana cadastrado
+   esperado : true | 'Ana Souza'
+   observado: true | 'Ana Souza'
+   [PASSOU]
+
+>> CT-R04  autenticar | caminho: senha errada
+   entrada: ana / senhaErrada | pré-condição: instância nova
+   esperado : false | ''
+   observado: false | ''
+   [PASSOU]
+
+>> CT-R05  autenticar | caminho: usuário inexistente
+   entrada: fantasma / qualquer | pré-condição: -
+   esperado : false | ''
+   observado: false | ''
+   [PASSOU]
+
+>> CT-R06  autenticar | caminho: falha de conexão
+   entrada: ana / Segredo@2026 | pré-condição: banco indisponível
+   esperado : EXCECAO: FalhaAcessoDadosException (causa SQLException 08S01)
+   observado: EXCECAO: FalhaAcessoDadosException (causa SQLException 08S01)
+   [PASSOU]
+
+>> CT-R07  autenticar | caminho: válido
+   entrada: o'brien / Trevo#7 | pré-condição: usuário legítimo com apóstrofo
+   esperado : true | 'Patrick O'Brien'
+   observado: true | 'Patrick O'Brien'
+   [PASSOU]
+
+>> CT-R08  autenticar | caminho: usuário inexistente (injeção)
+   entrada: ' OR '1'='1 / ' OR '1'='1 | pré-condição: -
+   SQL executada: SELECT nome, senha_hash FROM usuarios WHERE usuario = ?  -- parâmetros=[' OR '1'='1]
+   esperado : false | ''
+   observado: false | ''
+   [PASSOU]
+
+>> CT-R09  autenticar | caminho: usuário inexistente (injeção)
+   entrada: admin' -- / qualquer | pré-condição: -
+   SQL executada: SELECT nome, senha_hash FROM usuarios WHERE usuario = ?  -- parâmetros=[admin' -- ]
+   esperado : false | ''
+   observado: false | ''
+   [PASSOU]
+
+>> CT-R10  autenticar | caminho: válido depois senha errada
+   entrada: 1) ana / Segredo@2026  2) ana / senhaErrada | pré-condição: mesma instância reutilizada
+   esperado : 2ª chamada: false | ''
+   observado: 2ª chamada: false | ''
+   [PASSOU]
+
+>> CT-R11  autenticar | caminho: válido depois falha de conexão
+   entrada: 1) ana / Segredo@2026  2) ana / Segredo@2026 | pré-condição: banco cai entre as chamadas
+   esperado : 2ª chamada: EXCECAO: FalhaAcessoDadosException (causa SQLException 08S01) | ''
+   observado: 2ª chamada: EXCECAO: FalhaAcessoDadosException (causa SQLException 08S01) | ''
+   [PASSOU]
+
+>> CT-R12  autenticar | caminho: válido, senha errada, inexistente
+   entrada: 3 chamadas | pré-condição: contadores zerados
+   esperado : abertos: conexões=0 comandos=0 resultados=0
+   observado: abertos: conexões=0 comandos=0 resultados=0
+   [PASSOU]
+
+>> CT-R13  autenticar | caminho: validação (nulo)
+   entrada: null / null | pré-condição: -
+   esperado : EXCECAO: IllegalArgumentException
+   observado: EXCECAO: IllegalArgumentException
+   [PASSOU]
+
+>> CT-R14  autenticar | caminho: validação (vazio)
+   entrada: "" / "" | pré-condição: limite: strings vazias
+   esperado : false | '' | consultas=0
+   observado: false | '' | consultas=0
+   [PASSOU]
+
+>> CT-R15  autenticar | caminho: validação (limite de tamanho)
+   entrada: usuário com 128 e com 129 caracteres | pré-condição: limite: TAMANHO_MAXIMO=128
+   esperado : 128: false (consultou) | 129: false (não consultou)
+   observado: 128: false (consultou) | 129: false (não consultou)
+   [PASSOU]
+
+>> CT-R16  autenticar | caminho: falha na consulta
+   entrada: ana / Segredo@2026 | pré-condição: tabela usuarios inexistente (42S02)
+   esperado : EXCECAO: FalhaAcessoDadosException (causa SQLException 42S02)
+   observado: EXCECAO: FalhaAcessoDadosException (causa SQLException 42S02)
+   [PASSOU]
+
+>> CT-R17  autenticar | caminho: falha na consulta
+   entrada: ana / Segredo@2026 | pré-condição: tabela inexistente; verificar recursos após a exceção
+   esperado : abertos: conexões=0 comandos=0 resultados=0
+   observado: abertos: conexões=0 comandos=0 resultados=0
+   [PASSOU]
+
+>> CT-R18  autenticar | caminho: registro duplicado
+   entrada: ana / Segredo@2026 | pré-condição: dois registros com usuario=ana
+   esperado : EXCECAO: FalhaAcessoDadosException
+   observado: EXCECAO: FalhaAcessoDadosException
+   [PASSOU]
+
+>> CT-R19  abrirConexao | caminho: fonte devolve null
+   entrada: - | pré-condição: FonteConexao retorna null
+   esperado : EXCECAO: FalhaAcessoDadosException
+   observado: EXCECAO: FalhaAcessoDadosException
+   [PASSOU]
+
+>> CT-R20  ConfiguracaoBanco | caminho: config ausente
+   entrada: ambiente sem DB_URL/DB_USER/DB_PASSWORD | pré-condição: -
+   esperado : EXCECAO: IllegalStateException
+   observado: EXCECAO: IllegalStateException
+   [PASSOU]
+
+>> CT-R21  ConfiguracaoBanco | caminho: toString
+   entrada: senha-de-teste | pré-condição: -
+   esperado : senha mascarada
+   observado: senha mascarada
+   [PASSOU]
+
+>> CT-R22  autenticar | caminho: inspeção da SQL
+   entrada: ' OR '1'='1 / x | pré-condição: -
+   esperado : SQL parametrizada, sem a entrada concatenada
+   observado: SQL parametrizada, sem a entrada concatenada
+   [PASSOU]
+
+>> CT-R23  HashSenha.verificar | caminho: hash inválido
+   entrada: senha qualquer / hash 'abc' e null | pré-condição: -
+   esperado : false | false
+   observado: false | false
+   [PASSOU]
+
+Testes da versão REVISADA (AutenticacaoRevisada): 23 casos, 23 passaram, 0 falharam
+exit code: 0

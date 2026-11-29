@@ -1,0 +1,19 @@
+// Grafo de fluxo de controle - AutenticacaoLegada.abrirConexao() (código ORIGINAL)
+// N = 5, E = 5, P = 1  ->  V(G) = 5 - 5 + 2 = 2
+digraph abrirConexao {
+  graph [label="abrirConexao()  —  N=5  E=5  P=1  V(G)=E−N+2P=2", labelloc=t, fontsize=16, fontname="Helvetica", rankdir=TB, nodesep=0.6, ranksep=0.5];
+  node  [shape=box, style="rounded,filled", fillcolor="#EEF3FB", fontname="Helvetica", fontsize=11];
+  edge  [fontname="Helvetica", fontsize=10];
+
+  n1 [label="1  (entrada)\nL12: Connection conexao = null;", fillcolor="#DDEBD9"];
+  n2 [label="2  try\nL14: String url = \"jdbc:mysql://...root&password=123\";\nL15: conexao = DriverManager.getConnection(url);", shape=box, fillcolor="#FFF4D6"];
+  n3 [label="3  catch (Exception e)\nL16-L18: // Erro ignorado.", fillcolor="#FBE3E3"];
+  n4 [label="4\nL19: return conexao;"];
+  n5 [label="5  (saída)", shape=oval, fillcolor="#DDEBD9"];
+
+  n1 -> n2 [label=" e1"];
+  n2 -> n4 [label=" e2  sem exceção\n (conexao != null)"];
+  n2 -> n3 [label=" e3  SQLException\n (getConnection falha)", style=dashed, color="#C0392B", fontcolor="#C0392B"];
+  n3 -> n4 [label=" e4  (conexao continua null)"];
+  n4 -> n5 [label=" e5"];
+}
